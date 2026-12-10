@@ -1,884 +1,609 @@
-<!DOCTYPE html>
-<html lang="zh-TW" class="dark">
+html_content = """<!DOCTYPE html>
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>METRO COMMAND CENTER - CENTRAL DASHBOARD v4.2</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Share+Tech+Mono&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        cyber: {
-                            bg: '#040914',
-                            panel: 'rgba(10, 22, 40, 0.75)',
-                            border: '#00f3ff',
-                            cyan: '#00f3ff',
-                            orange: '#ff9900',
-                            red: '#ff0055',
-                            green: '#00ff66',
-                            purple: '#b026ff',
-                            yellow: '#ffe600'
-                        }
-                    },
-                    fontFamily: {
-                        orbitron: ['Orbitron', 'sans-serif'],
-                        mono: ['Share Tech Mono', 'monospace'],
-                        sans: ['Inter', 'sans-serif']
-                    }
-                }
-            }
-        }
-    </script>
-    
-    <style>
-        /* Custom Scanline & Grid Effect */
-        body {
-            background-color: #030712;
-            background-image: 
-                radial-gradient(rgba(0, 243, 255, 0.08) 1px, transparent 0),
-                linear-gradient(to bottom, rgba(0,0,0,0) 50%, rgba(0,0,0,0.4) 50%);
-            background-size: 24px 24px, 100% 4px;
-            color: #d1d5db;
-            user-select: none;
-            overflow-x: hidden;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>互動式全息智慧羅盤 — 向量圖形技術觀摩作品</title>
+  <!-- 引入 Google Material Symbols Outlined -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+  <style>
+    :root {
+      --color-bg: #0f233a;
+      --color-bg-deep: #091626;
+      --color-accent: #c29b38;
+      --color-accent-glow: rgba(194, 155, 56, 0.45);
+      --color-emerald: #1b4d3e;
+      --color-emerald-bright: #34d399;
+      --color-text: #f8fafc;
+      --color-muted: #94a3b8;
+      --color-card-bg: rgba(15, 35, 58, 0.72);
+    }
 
-        /* Glassmorphism panel style */
-        .glass-panel {
-            background: rgba(8, 18, 36, 0.7);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(0, 243, 255, 0.2);
-            box-shadow: 0 0 15px rgba(0, 243, 255, 0.05), inset 0 0 15px rgba(0, 243, 255, 0.02);
-            position: relative;
-        }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-        .glass-panel::before {
-            content: '';
-            position: absolute;
-            top: -1px; left: -1px; right: -1px; height: 2px;
-            background: linear-gradient(90deg, transparent, rgba(0, 243, 255, 0.8), transparent);
-            opacity: 0.5;
-        }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--color-bg);
+      color: var(--color-text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
 
-        /* Neon Text Glow */
-        .glow-cyan {
-            text-shadow: 0 0 8px rgba(0, 243, 255, 0.7), 0 0 15px rgba(0, 243, 255, 0.3);
-        }
-        .glow-red {
-            text-shadow: 0 0 8px rgba(ff, 0, 85, 0.8), 0 0 18px rgba(ff, 0, 85, 0.4);
-        }
-        .glow-green {
-            text-shadow: 0 0 8px rgba(0, 255, 102, 0.7);
-        }
+    /* 1. Canvas 全螢幕星空背景 */
+    #cosmos-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
 
-        /* Pulsing animations */
-        @keyframes pulse-fast {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.3; }
-        }
-        .animate-pulse-fast {
-            animation: pulse-fast 0.8s infinite;
-        }
+    /* 頂部導覽與觀摩控制列 */
+    .top-bar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.25rem 2rem;
+      border-bottom: 1px solid rgba(194, 155, 56, 0.2);
+      backdrop-filter: blur(8px);
+      background: rgba(9, 22, 38, 0.6);
+    }
 
-        @keyframes radar-sweep {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        .radar-sweeper {
-            animation: radar-sweep 4s linear infinite;
-            transform-origin: center;
-        }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      font-size: 1.05rem;
+    }
 
-        /* Emergency Flash Overlay */
-        @keyframes crisis-flash {
-            0%, 100% { background-color: rgba(255, 0, 85, 0); }
-            50% { background-color: rgba(255, 0, 85, 0.18); }
-        }
-        .crisis-mode-active {
-            animation: crisis-flash 1s infinite;
-            border-color: rgba(255, 0, 85, 0.8) !important;
-        }
+    .brand .material-symbols-outlined {
+      color: var(--color-accent);
+      font-size: 26px;
+    }
 
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 4px;
-            height: 4px;
-        }
-        ::-webkit-scrollbar-track {
-            background: rgba(3, 7, 18, 0.8);
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(0, 243, 255, 0.4);
-            border-radius: 2px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(0, 243, 255, 0.8);
-        }
+    .motion-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(194, 155, 56, 0.15);
+      border: 1px solid var(--color-accent);
+      color: var(--color-accent);
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
 
-        /* Sci-Fi Corner Bracket Details */
-        .bracket-box {
-            position: relative;
-        }
-        .bracket-box::after {
-            content: '';
-            position: absolute;
-            bottom: 0; right: 0;
-            width: 8px; height: 8px;
-            border-bottom: 2px solid #00f3ff;
-            border-right: 2px solid #00f3ff;
-        }
-        .bracket-box::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0;
-            width: 8px; height: 8px;
-            border-top: 2px solid #00f3ff;
-            border-left: 2px solid #00f3ff;
-        }
-    </style>
+    .motion-toggle:hover {
+      background: var(--color-accent);
+      color: var(--color-bg-deep);
+    }
+
+    /* 主展示舞台 */
+    .stage {
+      position: relative;
+      z-index: 5;
+      max-width: 1140px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem;
+      display: grid;
+      grid-template-columns: 1fr 340px 1fr;
+      gap: 2rem;
+      align-items: center;
+    }
+
+    /* 2. CSS 幾何裁切情報卡片 (clip-path) */
+    .holo-card {
+      background: var(--color-card-bg);
+      border: 1px solid rgba(194, 155, 56, 0.35);
+      backdrop-filter: blur(10px);
+      padding: 2rem 1.75rem;
+      clip-path: polygon(0 0, 100% 0, 100% 86%, 88% 100%, 0 100%);
+      transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1), border-color 0.35s ease;
+      position: relative;
+    }
+
+    .holo-card::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, transparent 50%, var(--color-accent) 50%);
+      opacity: 0.85;
+    }
+
+    .holo-card:hover {
+      transform: translateY(-6px) scale(1.02);
+      border-color: var(--color-accent);
+    }
+
+    .card-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.78rem;
+      color: var(--color-accent);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+
+    .card-tag .material-symbols-outlined {
+      font-size: 18px;
+    }
+
+    .holo-card h2 {
+      font-size: 1.3rem;
+      margin-bottom: 0.75rem;
+      letter-spacing: 0.05em;
+    }
+
+    .holo-card p {
+      font-size: 0.9rem;
+      line-height: 1.65;
+      color: var(--color-muted);
+      margin-bottom: 1.25rem;
+    }
+
+    /* 卡片內的小型向量圖示列 */
+    .mini-specs {
+      display: flex;
+      gap: 1rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.82rem;
+      color: #e2e8f0;
+    }
+
+    .mini-specs span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .mini-specs .material-symbols-outlined {
+      font-size: 16px;
+      color: var(--color-accent);
+    }
+
+    /* 3. 中央互動式全息 SVG 羅盤與線條生長動畫 */
+    .core-hub {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .compass-wrapper {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      margin-bottom: 1.5rem;
+      cursor: pointer;
+    }
+
+    .compass-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* 持續緩慢旋轉的外環 */
+    .ring-outer {
+      transform-origin: 150px 150px;
+      animation: spin-cw 28s linear infinite;
+    }
+
+    .ring-middle {
+      transform-origin: 150px 150px;
+      animation: spin-ccw 18s linear infinite;
+    }
+
+    /* 線條生長動畫 (stroke-dasharray / stroke-dashoffset) */
+    .draw-circuit {
+      stroke-dasharray: 520;
+      stroke-dashoffset: 520;
+      animation: line-grow 1.4s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+    }
+
+    .draw-star {
+      stroke-dasharray: 420;
+      stroke-dashoffset: 420;
+      animation: line-grow 1.2s cubic-bezier(0.65, 0, 0.45, 1) 0.4s forwards;
+    }
+
+    .draw-check {
+      stroke-dasharray: 80;
+      stroke-dashoffset: 80;
+      opacity: 0;
+    }
+
+    .is-calibrated .draw-check {
+      opacity: 1;
+      animation: line-grow 0.55s cubic-bezier(0.65, 0, 0.45, 1) 0.2s forwards;
+    }
+
+    .is-calibrated .core-pulse {
+      fill: rgba(27, 77, 62, 0.55);
+      stroke: var(--color-emerald-bright);
+    }
+
+    @keyframes spin-cw {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spin-ccw {
+      to { transform: rotate(-360deg); }
+    }
+
+    @keyframes line-grow {
+      to { stroke-dashoffset: 0; }
+    }
+
+    .hero-heading {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.4rem;
+    }
+
+    .hero-sub {
+      font-size: 0.88rem;
+      color: var(--color-muted);
+      margin-bottom: 1.4rem;
+    }
+
+    .action-group {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      background: var(--color-accent);
+      color: var(--color-bg-deep);
+      border: none;
+      padding: 0.7rem 1.4rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      box-shadow: 0 4px 18px var(--color-accent-glow);
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--color-text);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 0.7rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--color-accent);
+      color: var(--color-accent);
+    }
+
+    /* 4. 底部聯絡資訊列 (RWD) */
+    .footer-bar {
+      position: relative;
+      z-index: 10;
+      background: rgba(9, 22, 38, 0.85);
+      border-top: 1px solid rgba(194, 155, 56, 0.25);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 2rem;
+      font-size: 0.88rem;
+    }
+
+    .footer-item {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: #cbd5e1;
+      text-decoration: none;
+    }
+
+    .footer-item .material-symbols-outlined {
+      font-size: 20px;
+      color: var(--color-accent);
+    }
+
+    /* 減少動態模式 (手動切換或系統設定) */
+    body.reduce-motion .ring-outer,
+    body.reduce-motion .ring-middle {
+      animation: none;
+    }
+
+    body.reduce-motion .draw-circuit,
+    body.reduce-motion .draw-star {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ring-outer,
+      .ring-middle {
+        animation: none;
+      }
+      .draw-circuit,
+      .draw-star {
+        animation: none;
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @media (max-width: 920px) {
+      .stage {
+        grid-template-columns: 1fr;
+        max-width: 540px;
+      }
+      .core-hub {
+        order: -1;
+      }
+    }
+
+    @media (max-width: 599px) {
+      .top-bar {
+        padding: 1rem;
+      }
+      .footer-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 1.25rem 1.5rem;
+      }
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between font-sans text-xs select-none p-2 md:p-3 gap-3">
+<body>
 
-    <!-- TOP HEADER BAR -->
-    <header class="glass-panel bracket-box p-3 rounded-lg flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-cyber-cyan">
-        <div class="flex items-center gap-3">
-            <div class="relative flex items-center justify-center w-10 h-10 rounded-lg bg-cyan-950/60 border border-cyber-cyan/50 text-cyber-cyan text-xl">
-                <i class="fa-solid fa-subway animate-pulse"></i>
-            </div>
-            <div>
-                <h1 class="font-orbitron text-base md:text-lg lg:text-xl font-black tracking-wider text-white glow-cyan flex items-center gap-2">
-                    METRO COMMAND CENTER <span class="text-xs px-2 py-0.5 rounded bg-cyber-cyan/20 text-cyber-cyan font-mono border border-cyber-cyan/40">v4.2 PROD</span>
-                </h1>
-                <p class="font-mono text-gray-400 text-[11px] tracking-widest flex items-center gap-2">
-                    <span class="inline-block w-2 h-2 rounded-full bg-cyber-green animate-ping"></span>
-                    TAIPEI RAPID TRANSIT CENTRAL DISPATCH • SECTOR 01-A
-                </p>
-            </div>
-        </div>
+  <canvas id="cosmos-canvas" aria-hidden="true"></canvas>
 
-        <!-- Center System Status -->
-        <div class="hidden xl:flex items-center gap-6 px-4 py-1.5 rounded-full bg-slate-900/80 border border-slate-700/50 font-mono">
-            <div>
-                <span class="text-gray-400">DEFCON LEVEL:</span>
-                <span id="defcon-status" class="text-cyber-green font-bold ml-1">4 (NORMAL)</span>
-            </div>
-            <div class="h-4 w-[1px] bg-slate-700"></div>
-            <div>
-                <span class="text-gray-400">GRID LOAD:</span>
-                <span id="grid-load-val" class="text-cyber-cyan font-bold ml-1">78.4%</span>
-            </div>
-            <div class="h-4 w-[1px] bg-slate-700"></div>
-            <div>
-                <span class="text-gray-400">ACTIVE TRAINS:</span>
-                <span id="active-trains-count" class="text-cyber-yellow font-bold ml-1">42 / 45</span>
-            </div>
-        </div>
-
-        <!-- Right Tools & Clock -->
-        <div class="flex items-center gap-3 ml-auto sm:ml-0">
-            <!-- Audio Toggle Button -->
-            <button id="sound-btn" onclick="toggleSound()" class="px-3 py-1.5 rounded bg-slate-800/80 hover:bg-slate-700 text-gray-300 border border-slate-600 transition flex items-center gap-1.5 font-mono text-xs">
-                <i class="fa-solid fa-volume-xmark text-cyber-orange" id="sound-icon"></i>
-                <span id="sound-text">AUDIO OFF</span>
-            </button>
-
-            <!-- SIMULATE INCIDENT BUTTON FOR HOLLYWOOD ACTING -->
-            <button onclick="triggerEmergencyMode()" class="relative group overflow-hidden px-4 py-1.5 rounded bg-cyber-red/20 hover:bg-cyber-red/40 border border-cyber-red text-cyber-red font-orbitron font-bold tracking-wider transition glow-red">
-                <span class="relative z-10 flex items-center gap-1.5">
-                    <i class="fa-solid fa-triangle-exclamation animate-bounce"></i>
-                    SIMULATE INCIDENT
-                </span>
-                <span class="absolute inset-0 bg-cyber-red opacity-10 group-hover:opacity-30 transition"></span>
-            </button>
-
-            <!-- Fullscreen Button -->
-            <button onclick="toggleFullscreen()" class="p-2 rounded bg-slate-800/80 hover:bg-slate-700 text-cyber-cyan border border-cyber-cyan/30">
-                <i class="fa-solid fa-expand"></i>
-            </button>
-
-            <!-- Digital Clock -->
-            <div class="text-right font-mono bg-black/60 px-3 py-1 rounded border border-slate-800 min-w-[130px]">
-                <div id="live-clock" class="text-cyber-cyan font-bold text-sm tracking-wider glow-cyan">11:42:05.12</div>
-                <div id="live-date" class="text-[10px] text-gray-400">2026-09-17 THU</div>
-            </div>
-        </div>
-    </header>
-
-    <!-- MAIN CONTENT GRID (Left, Center, Right) -->
-    <main class="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1">
-        
-        <!-- ================= LEFT PANEL: Line Overview & Live Metrics ================= -->
-        <section class="lg:col-span-3 flex flex-col gap-3">
-            
-            <!-- Lines Status -->
-            <div class="glass-panel bracket-box p-3 rounded-lg flex-1 flex flex-col justify-between">
-                <div class="flex items-center justify-between border-b border-cyber-cyan/20 pb-2 mb-2">
-                    <h2 class="font-orbitron font-bold text-cyber-cyan flex items-center gap-2">
-                        <i class="fa-solid fa-route"></i> METRO LINES STATUS
-                    </h2>
-                    <span class="text-[10px] font-mono text-cyber-green bg-cyber-green/10 px-1.5 py-0.5 rounded border border-cyber-green/30">ONLINE</span>
-                </div>
-
-                <!-- Line List -->
-                <div class="space-y-2 font-mono" id="line-status-container">
-                    <!-- Red Line -->
-                    <div class="p-2 rounded bg-slate-900/60 border border-red-500/30 flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <span class="w-3 h-3 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]"></span>
-                            <span class="font-bold text-gray-200">R - TAMSUI LINE</span>
-                        </div>
-                        <span class="text-cyber-green text-[11px] flex items-center gap-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-cyber-green animate-pulse"></span> NORMAL
-                        </span>
-                    </div>
-                    <!-- Blue Line -->
-                    <div class="p-2 rounded bg-slate-900/60 border border-blue-500/30 flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <span class="w-3 h-3 rounded-full bg-blue-500 shadow-[0_0_8px_#3b82f6]"></span>
-                            <span class="font-bold text-gray-200">BL - BANNAN LINE</span>
-                        </div>
-                        <span class="text-cyber-green text-[11px] flex items-center gap-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-cyber-green animate-pulse"></span> NORMAL
-                        </span>
-                    </div>
-                    <!-- Green Line -->
-                    <div class="p-2 rounded bg-slate-900/60 border border-emerald-500/30 flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <span class="w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
-                            <span class="font-bold text-gray-200">G - SONGSHAN LINE</span>
-                        </div>
-                        <span class="text-cyber-green text-[11px] flex items-center gap-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-cyber-green animate-pulse"></span> NORMAL
-                        </span>
-                    </div>
-                    <!-- Yellow Line -->
-                    <div id="line-yellow-card" class="p-2 rounded bg-slate-900/60 border border-amber-500/30 flex items-center justify-between transition-colors">
-                        <div class="flex items-center gap-2">
-                            <span class="w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
-                            <span class="font-bold text-gray-200">Y - CIRCULAR LINE</span>
-                        </div>
-                        <span id="line-yellow-status" class="text-cyber-green text-[11px] flex items-center gap-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-cyber-green animate-pulse"></span> NORMAL
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Passenger Density Gauges -->
-                <div class="mt-3 border-t border-cyber-cyan/20 pt-3">
-                    <div class="flex justify-between text-[11px] font-mono text-gray-300 mb-1">
-                        <span>NETWORK PASSENGER DENSITY</span>
-                        <span id="density-val" class="text-cyber-cyan font-bold">64%</span>
-                    </div>
-                    <div class="w-full bg-slate-900 h-2.5 rounded-full overflow-hidden border border-slate-700 p-0.5">
-                        <div id="density-bar" class="bg-gradient-to-r from-cyber-cyan via-cyber-green to-cyber-orange h-full rounded-full transition-all duration-500" style="width: 64%;"></div>
-                    </div>
-                </div>
-
-                <!-- Signal Integrity Indicators -->
-                <div class="mt-3 grid grid-cols-2 gap-2 font-mono text-[11px]">
-                    <div class="bg-slate-900/80 p-2 rounded border border-slate-800">
-                        <div class="text-gray-400">SIGNAL INTEGRITY</div>
-                        <div class="text-cyber-cyan font-bold text-sm mt-0.5" id="signal-val">99.8%</div>
-                    </div>
-                    <div class="bg-slate-900/80 p-2 rounded border border-slate-800">
-                        <div class="text-gray-400">POWER SUBSTATIONS</div>
-                        <div class="text-cyber-green font-bold text-sm mt-0.5">12 / 12 OPTIMAL</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Tactical Radar Visualizer -->
-            <div class="glass-panel bracket-box p-3 rounded-lg flex flex-col items-center justify-center relative overflow-hidden h-48">
-                <div class="absolute top-2 left-3 font-orbitron font-bold text-[11px] text-cyber-cyan flex items-center gap-1.5 z-10">
-                    <i class="fa-solid fa-radar"></i> SECTOR 04 SONAR RADAR
-                </div>
-                
-                <!-- Radar Circle Visual -->
-                <div class="relative w-36 h-36 rounded-full border border-cyber-cyan/40 flex items-center justify-center">
-                    <div class="absolute w-28 h-28 rounded-full border border-cyber-cyan/20"></div>
-                    <div class="absolute w-16 h-16 rounded-full border border-cyber-cyan/20"></div>
-                    <div class="absolute w-full h-[1px] bg-cyber-cyan/20"></div>
-                    <div class="absolute h-full w-[1px] bg-cyber-cyan/20"></div>
-                    
-                    <!-- Radar Sweeper Cone -->
-                    <div class="absolute w-36 h-36 rounded-full radar-sweeper pointer-events-none" 
-                         style="background: conic-gradient(from 0deg, rgba(0,243,255,0.4) 0deg, transparent 60deg, transparent 360deg);"></div>
-                    
-                    <!-- Blips / Target Dots -->
-                    <div class="absolute top-8 left-10 w-2 h-2 rounded-full bg-cyber-green animate-ping"></div>
-                    <div class="absolute bottom-10 right-8 w-1.5 h-1.5 rounded-full bg-cyber-yellow"></div>
-                    <div id="radar-alert-blip" class="absolute top-12 right-12 w-2.5 h-2.5 rounded-full bg-cyber-red hidden animate-ping"></div>
-                </div>
-                <div class="mt-1 font-mono text-[10px] text-gray-400 text-center">SWEEPING SUBTERRANEAN TUNNEL MESH</div>
-            </div>
-        </section>
-
-        <!-- ================= CENTER PANEL: Interactive SVG Metro Map ================= -->
-        <section class="lg:col-span-6 flex flex-col gap-3">
-            <!-- SVG Map Container -->
-            <div class="glass-panel bracket-box p-3 rounded-lg flex-1 flex flex-col relative min-h-[360px]">
-                <div class="flex items-center justify-between border-b border-cyber-cyan/20 pb-2 mb-2">
-                    <div class="flex items-center gap-2">
-                        <h2 class="font-orbitron font-bold text-cyber-cyan flex items-center gap-2">
-                            <i class="fa-solid fa-map-location-dot"></i> TACTICAL METRO NETWORK MAP
-                        </h2>
-                        <span class="text-[10px] font-mono text-gray-400">(LIVE MOVING TELEMETRY)</span>
-                    </div>
-                    <div class="flex gap-2">
-                        <button onclick="resetMapZoom()" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-cyber-cyan text-[10px] font-mono rounded border border-cyber-cyan/30">RESET VIEW</button>
-                    </div>
-                </div>
-
-                <!-- SVG Map Display -->
-                <div class="relative flex-1 bg-black/40 rounded border border-slate-800/80 overflow-hidden flex items-center justify-center p-2" id="svg-map-wrapper">
-                    <!-- Dynamic Interactive SVG Map -->
-                    <svg id="metro-svg" viewBox="0 0 800 450" class="w-full h-full max-h-[420px] transition-all duration-300">
-                        <defs>
-                            <!-- Glow Filters -->
-                            <filter id="glow-red-line" x="-20%" y="-20%" width="140%" height="140%">
-                                <feGaussianBlur stdDeviation="3" result="blur" />
-                                <feMerge>
-                                    <feMergeNode in="blur" />
-                                    <feMergeNode in="SourceGraphic" />
-                                </feMerge>
-                            </filter>
-                            <filter id="glow-blue-line" x="-20%" y="-20%" width="140%" height="140%">
-                                <feGaussianBlur stdDeviation="3" result="blur" />
-                                <feMerge>
-                                    <feMergeNode in="blur" />
-                                    <feMergeNode in="SourceGraphic" />
-                                </feMerge>
-                            </filter>
-                        </defs>
-
-                        <!-- Background Grid Lines -->
-                        <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(0, 243, 255, 0.05)" stroke-width="1" />
-                        </pattern>
-                        <rect width="800" height="450" fill="url(#grid)" />
-
-                        <!-- LINE PATHS -->
-                        <!-- Red Line Path -->
-                        <path id="path-red" d="M 100 80 L 250 80 L 400 225 L 550 225 L 700 370" fill="none" stroke="#ef4444" stroke-width="6" stroke-linecap="round" filter="url(#glow-red-line)"/>
-                        
-                        <!-- Blue Line Path -->
-                        <path id="path-blue" d="M 100 370 L 250 370 L 400 225 L 550 225 L 700 80" fill="none" stroke="#3b82f6" stroke-width="6" stroke-linecap="round" filter="url(#glow-blue-line)"/>
-
-                        <!-- Yellow Circular Line Path -->
-                        <path id="path-yellow" d="M 400 110 A 115 115 0 1 1 399.9 110" fill="none" stroke="#fbbf24" stroke-width="4" stroke-dasharray="6,6" opacity="0.8"/>
-
-                        <!-- STATIONS (Nodes) -->
-                        <g id="stations-group">
-                            <!-- Station 1: WEST DEPOT -->
-                            <circle cx="100" cy="80" r="8" fill="#030712" stroke="#ef4444" stroke-width="3" class="cursor-pointer hover:r-10" onclick="selectStation('WEST DEPOT', 'Red Line Endpoint')"/>
-                            <text x="100" y="60" fill="#9ca3af" font-family="Share Tech Mono" font-size="11" text-anchor="middle">WEST DEPOT</text>
-
-                            <!-- Station 2: CYBER PARK -->
-                            <circle cx="250" cy="80" r="8" fill="#030712" stroke="#ef4444" stroke-width="3" class="cursor-pointer" onclick="selectStation('CYBER PARK', 'Tech Hub Station')"/>
-                            <text x="250" y="60" fill="#9ca3af" font-family="Share Tech Mono" font-size="11" text-anchor="middle">CYBER PARK</text>
-
-                            <!-- Station 3: CENTRAL INTERCHANGE (HUB) -->
-                            <circle cx="400" cy="225" r="12" fill="#00f3ff" stroke="#ffffff" stroke-width="3" class="cursor-pointer animate-pulse" onclick="selectStation('CENTRAL HUB', 'Main Interchange Station')"/>
-                            <text x="400" y="252" fill="#00f3ff" font-family="Orbitron" font-size="12" font-weight="bold" text-anchor="middle">CENTRAL STATION</text>
-
-                            <!-- Station 4: FINANCIAL CENTER -->
-                            <circle cx="550" cy="225" r="8" fill="#030712" stroke="#3b82f6" stroke-width="3" class="cursor-pointer" onclick="selectStation('FINANCIAL CTR', 'Business District')"/>
-                            <text x="550" y="205" fill="#9ca3af" font-family="Share Tech Mono" font-size="11" text-anchor="middle">FINANCIAL CTR</text>
-
-                            <!-- Station 5: TERMINAL 1 -->
-                            <circle cx="700" cy="370" r="8" fill="#030712" stroke="#ef4444" stroke-width="3" class="cursor-pointer" onclick="selectStation('TERMINAL 1', 'Airport Express Hub')"/>
-                            <text x="700" y="395" fill="#9ca3af" font-family="Share Tech Mono" font-size="11" text-anchor="middle">TERMINAL 1</text>
-
-                            <!-- Station 6: SOUTH DEPOT -->
-                            <circle cx="100" cy="370" r="8" fill="#030712" stroke="#3b82f6" stroke-width="3" class="cursor-pointer" onclick="selectStation('SOUTH DEPOT', 'South Maintenance Depot')"/>
-                            <text x="100" y="395" fill="#9ca3af" font-family="Share Tech Mono" font-size="11" text-anchor="middle">SOUTH DEPOT</text>
-                        </g>
-
-                        <!-- MOVING TRAIN ICONS (Dynamic Animated SVG Groups) -->
-                        <g id="train-red-1" class="cursor-pointer" onclick="inspectTrain('TR-104', 'Red Line', '82 km/h', 'NORMAL', '72%')">
-                            <circle r="9" fill="#ef4444" stroke="#ffffff" stroke-width="2"/>
-                            <text text-anchor="middle" dy="4" fill="#ffffff" font-family="Orbitron" font-size="9" font-weight="bold">104</text>
-                        </g>
-
-                        <g id="train-blue-1" class="cursor-pointer" onclick="inspectTrain('TB-208', 'Blue Line', '75 km/h', 'NORMAL', '48%')">
-                            <circle r="9" fill="#3b82f6" stroke="#ffffff" stroke-width="2"/>
-                            <text text-anchor="middle" dy="4" fill="#ffffff" font-family="Orbitron" font-size="9" font-weight="bold">208</text>
-                        </g>
-
-                        <g id="train-yellow-1" class="cursor-pointer" onclick="inspectTrain('TY-301', 'Yellow Circular', '60 km/h', 'NORMAL', '85%')">
-                            <circle r="8" fill="#fbbf24" stroke="#000000" stroke-width="2"/>
-                            <text text-anchor="middle" dy="3.5" fill="#000000" font-family="Orbitron" font-size="8" font-weight="bold">301</text>
-                        </g>
-                    </svg>
-                </div>
-
-                <!-- Train Telemetry Inspector Box -->
-                <div class="mt-3 bg-slate-900/90 rounded border border-cyber-cyan/40 p-2.5 font-mono flex flex-wrap items-center justify-between gap-2" id="telemetry-box">
-                    <div class="flex items-center gap-3">
-                        <span class="text-cyber-cyan font-bold text-sm font-orbitron flex items-center gap-1.5">
-                            <i class="fa-solid fa-microchip"></i> INSPECTOR: <span id="inspect-id" class="text-white">TR-104</span>
-                        </span>
-                        <span class="text-gray-400">LINE: <span id="inspect-line" class="text-cyber-orange">Red Line</span></span>
-                        <span class="text-gray-400">SPEED: <span id="inspect-speed" class="text-cyber-green">82 km/h</span></span>
-                    </div>
-                    <div class="flex items-center gap-3 text-xs">
-                        <span class="text-gray-400">LOAD: <span id="inspect-load" class="text-cyber-yellow">72%</span></span>
-                        <span class="text-gray-400">BRAKES: <span id="inspect-brakes" class="text-cyber-green">100% OK</span></span>
-                        <button onclick="dispatchTrain()" class="px-2.5 py-1 bg-cyber-cyan/20 hover:bg-cyber-cyan/40 border border-cyber-cyan text-cyber-cyan font-bold rounded transition">
-                            MANUAL OVERRIDE
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ================= RIGHT PANEL: CCTV Feeds & System Analytics ================= -->
-        <section class="lg:col-span-3 flex flex-col gap-3">
-            
-            <!-- Simulated CCTV Feeds -->
-            <div class="glass-panel bracket-box p-3 rounded-lg flex flex-col">
-                <div class="flex items-center justify-between border-b border-cyber-cyan/20 pb-2 mb-2">
-                    <h2 class="font-orbitron font-bold text-cyber-cyan flex items-center gap-2">
-                        <i class="fa-solid fa-video"></i> CCTV LIVE SURVEILLANCE
-                    </h2>
-                    <span id="cctv-cam-id" class="font-mono text-[10px] text-cyber-yellow">CAM-01: CENTRAL PLATFORM</span>
-                </div>
-
-                <!-- Canvas CCTV Display -->
-                <div class="relative h-40 bg-black rounded border border-slate-800 overflow-hidden">
-                    <canvas id="cctv-canvas" class="w-full h-full block"></canvas>
-
-                    <!-- CCTV Overlay Graphics -->
-                    <div class="absolute top-2 left-2 font-mono text-[10px] text-red-500 flex items-center gap-1 font-bold">
-                        <span class="w-2 h-2 rounded-full bg-red-600 animate-ping"></span> REC ●
-                    </div>
-                    <div class="absolute bottom-2 left-2 font-mono text-[9px] text-cyber-cyan/80">
-                        LATENCY: 12ms | H.265 HIGH-DEF
-                    </div>
-
-                    <!-- Camera Switcher Buttons -->
-                    <div class="absolute bottom-2 right-2 flex gap-1">
-                        <button onclick="switchCCTV(1, 'CAM-01: CENTRAL PLATFORM')" class="px-1.5 py-0.5 bg-black/70 hover:bg-cyber-cyan/30 text-cyber-cyan border border-cyber-cyan/40 rounded text-[9px] font-mono">CAM 1</button>
-                        <button onclick="switchCCTV(2, 'CAM-04: TUNNEL B3 SECTOR')" class="px-1.5 py-0.5 bg-black/70 hover:bg-cyber-cyan/30 text-cyber-cyan border border-cyber-cyan/40 rounded text-[9px] font-mono">CAM 2</button>
-                        <button onclick="switchCCTV(3, 'CAM-09: WEST DEPOT YARD')" class="px-1.5 py-0.5 bg-black/70 hover:bg-cyber-cyan/30 text-cyber-cyan border border-cyber-cyan/40 rounded text-[9px] font-mono">CAM 3</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Power Grid Oscilloscope / Live Line Chart -->
-            <div class="glass-panel bracket-box p-3 rounded-lg flex-1 flex flex-col justify-between">
-                <div class="flex items-center justify-between border-b border-cyber-cyan/20 pb-2 mb-2">
-                    <h2 class="font-orbitron font-bold text-cyber-cyan flex items-center gap-2">
-                        <i class="fa-solid fa-bolt"></i> POWER GRID LOAD (750V DC)
-                    </h2>
-                    <span id="power-volts" class="font-mono text-[10px] text-cyber-green font-bold">748.2 V</span>
-                </div>
-
-                <!-- Live Canvas Waveform -->
-                <div class="relative h-28 bg-black/60 rounded border border-slate-800/80 p-1">
-                    <canvas id="power-chart" class="w-full h-full"></canvas>
-                </div>
-
-                <!-- Control Checklist -->
-                <div class="mt-3 space-y-1.5 font-mono text-[11px]">
-                    <div class="flex justify-between items-center text-gray-300">
-                        <span>AUTO-PILOT INTERLOCK:</span>
-                        <span class="text-cyber-green font-bold">ENABLED</span>
-                    </div>
-                    <div class="flex justify-between items-center text-gray-300">
-                        <span>EMERGENCY BRAKING:</span>
-                        <span class="text-cyber-cyan font-bold">STANDBY</span>
-                    </div>
-                    <div class="flex justify-between items-center text-gray-300">
-                        <span>VENTILATION SHAFTS:</span>
-                        <span class="text-cyber-green font-bold">100% NOMINAL</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <!-- ================= BOTTOM PANEL: Terminal Event Log & Marquee ================= -->
-    <footer class="glass-panel bracket-box p-2.5 rounded-lg flex flex-col gap-2">
-        <!-- Live Console Terminal Log -->
-        <div class="flex items-center justify-between border-b border-cyber-cyan/20 pb-1">
-            <div class="font-orbitron text-[11px] font-bold text-cyber-cyan flex items-center gap-2">
-                <i class="fa-solid fa-terminal"></i> SYSTEM EVENT CONSOLE LOG
-            </div>
-            <div class="font-mono text-[10px] text-gray-400">AUTO-SCROLL: ACTIVE</div>
-        </div>
-
-        <div id="terminal-log" class="h-20 bg-black/80 rounded border border-slate-900 p-2 font-mono text-[11px] overflow-y-auto space-y-1 leading-relaxed">
-            <!-- Dynamic Log Output -->
-            <div class="text-cyber-cyan">[11:42:00] CENTRAL SYSTEM INITIALIZED. ALL NODES ONLINE.</div>
-            <div class="text-gray-400">[11:42:02] TRAIN #104 TELEMETRY LINK ESTABLISHED. TRACK SECTOR 12.</div>
-            <div class="text-gray-400">[11:42:05] SUBSTATION 03 TRANSFORMER LOAD NORMALIZED AT 748V.</div>
-        </div>
-
-        <!-- Scrolling Ticker Marquee -->
-        <div class="bg-slate-950 px-3 py-1 rounded border border-slate-800 flex items-center gap-3 overflow-hidden font-mono text-[11px]">
-            <span class="text-cyber-orange font-bold whitespace-nowrap flex items-center gap-1">
-                <i class="fa-solid fa-bullhorn animate-pulse"></i> SYSTEM ANNOUNCEMENT:
-            </span>
-            <div class="overflow-hidden whitespace-nowrap w-full">
-                <div id="ticker-marquee" class="inline-block animate-[marquee_20s_linear_infinite] text-gray-300">
-                    ALL LINES OPERATING ON SCHEDULE. MAINTAIN DISTANCE IN TUNNEL SECTORS. NO UNAUTHORIZED TRACK ACCESS PERMITTED.
-                </div>
-            </div>
-        </div>
-    </footer>
-
-    <!-- EMERGENCY CRISIS POPUP MODAL (MOVIE HOLLYWOOD PROP) -->
-    <div id="crisis-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center hidden p-4">
-        <div class="bg-slate-950 border-2 border-cyber-red rounded-lg max-w-lg w-full p-6 shadow-[0_0_50px_rgba(255,0,85,0.6)] text-center relative bracket-box">
-            <div class="w-16 h-16 rounded-full bg-cyber-red/20 border-2 border-cyber-red flex items-center justify-center text-cyber-red text-3xl mx-auto mb-4 animate-bounce glow-red">
-                <i class="fa-solid fa-circle-exclamation"></i>
-            </div>
-            <h2 class="font-orbitron font-black text-2xl text-cyber-red glow-red tracking-wider mb-2">CRITICAL ALERT</h2>
-            <p class="font-mono text-white text-sm mb-4" id="crisis-msg">SIGNAL LOSS DETECTED AT SECTOR 04 TUNNEL B3. AUTOMATIC BRAKES ENGAGED!</p>
-            <div class="bg-black/60 p-3 rounded border border-cyber-red/40 font-mono text-left text-xs text-gray-300 mb-6 space-y-1">
-                <div>AFFECTED TRAIN: <span class="text-cyber-yellow">TR-104 (RED LINE)</span></div>
-                <div>FAULT CODE: <span class="text-cyber-red">E-9942 SIGNAL OVERRIDE</span></div>
-                <div>RECOMMENDED ACTION: <span class="text-cyber-cyan">DEPLOY EMERGENCY TACTICAL TEAM</span></div>
-            </div>
-            <div class="flex justify-center gap-4">
-                <button onclick="dismissEmergency()" class="px-6 py-2 rounded bg-cyber-red hover:bg-red-600 text-white font-orbitron font-bold tracking-wider transition glow-red">
-                    OVERRIDE & CLEAR
-                </button>
-            </div>
-        </div>
+  <header class="top-bar">
+    <div class="brand">
+      <span class="material-symbols-outlined" aria-hidden="true">deployed_code</span>
+      <span>VECTOR LAB // 向量視覺互動實驗室</span>
     </div>
+    <button type="button" class="motion-toggle" id="motionToggleBtn">
+      <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">animation</span>
+      <span id="motionToggleText">動態模式：開啟</span>
+    </button>
+  </header>
 
-    <!-- JAVASCRIPT LOGIC -->
-    <script>
-        /* Web Audio API Sound Synth for Sci-Fi FX */
-        let audioCtx = null;
-        let soundEnabled = false;
+  <main class="stage">
+    <!-- 左側斜切情報卡 -->
+    <article class="holo-card">
+      <div class="card-tag">
+        <span class="material-symbols-outlined" aria-hidden="true">polyline</span>
+        <span>01 / INLINE SVG &amp; KEYFRAMES</span>
+      </div>
+      <h2>路徑生長與向量星盤</h2>
+      <p>利用 <code>stroke-dasharray</code> 與 <code>stroke-dashoffset</code> 精準控制向量線段長度，無需外部影片檔即可呈現雷射雕刻般的幾何展開效果。</p>
+      <div class="mini-specs">
+        <span><span class="material-symbols-outlined">straighten</span>無限縮放不失真</span>
+        <span><span class="material-symbols-outlined">speed</span>純 CSS GPU 加速</span>
+      </div>
+    </article>
 
-        function toggleSound() {
-            soundEnabled = !soundEnabled;
-            const btnText = document.getElementById('sound-text');
-            const btnIcon = document.getElementById('sound-icon');
-            
-            if (soundEnabled) {
-                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                btnText.innerText = "AUDIO ON";
-                btnIcon.className = "fa-solid fa-volume-high text-cyber-green";
-                playBeep(800, 0.1);
-            } else {
-                btnText.innerText = "AUDIO OFF";
-                btnIcon.className = "fa-solid fa-volume-xmark text-cyber-orange";
-            }
+    <!-- 中央核心互動 SVG 羅盤 -->
+    <section class="core-hub" aria-label="互動向量核心">
+      <div class="compass-wrapper" id="compassTrigger" title="點擊觸發核心校準動畫">
+        <svg class="compass-svg" id="holoSvg" viewBox="0 0 300 300" fill="none">
+          <!-- 外層刻度虛線環 -->
+          <g class="ring-outer">
+            <circle cx="150" cy="150" r="136" stroke="rgba(194, 155, 56, 0.35)" stroke-width="1.5" stroke-dasharray="4 8" />
+            <circle cx="150" cy="150" r="124" stroke="rgba(255, 255, 255, 0.2)" stroke-width="1" />
+            <!-- 四方位座標刻度 -->
+            <line x1="150" y1="6" x2="150" y2="20" stroke="#c29b38" stroke-width="2" stroke-linecap="round" />
+            <line x1="150" y1="280" x2="150" y2="294" stroke="#c29b38" stroke-width="2" stroke-linecap="round" />
+            <line x1="6" y1="150" x2="20" y2="150" stroke="#c29b38" stroke-width="2" stroke-linecap="round" />
+            <line x1="280" y1="150" x2="294" y2="150" stroke="#c29b38" stroke-width="2" stroke-linecap="round" />
+          </g>
+
+          <!-- 中層逆向旋轉幾何多邊形 -->
+          <g class="ring-middle">
+            <polygon points="150,42 243,96 243,204 150,258 57,204 57,96" stroke="rgba(194, 155, 56, 0.5)" stroke-width="1.25" />
+          </g>
+
+          <!-- 生長動畫主電路圓環 -->
+          <circle class="draw-circuit" cx="150" cy="150" r="82" stroke="#c29b38" stroke-width="2.5" stroke-linecap="round" transform="rotate(-90 150 150)" />
+
+          <!-- 生長動畫交錯星芒 -->
+          <polygon class="draw-star" points="150,74 172,128 226,150 172,172 150,226 128,172 74,150 128,128" stroke="#ffffff" stroke-width="1.75" stroke-linejoin="round" />
+
+          <!-- 核心能量圓與校準完成打勾 -->
+          <circle class="core-pulse" cx="150" cy="150" r="34" fill="rgba(15, 35, 58, 0.9)" stroke="#c29b38" stroke-width="2.5" />
+          <path class="draw-check" d="M 136 151 L 146 161 L 166 140" stroke="#34d399" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+
+      <h1 class="hero-heading">慈濟大學經營管理學系</h1>
+      <p class="hero-sub" id="statusLabel">點擊羅盤或下方按鈕啟動全息向量校準</p>
+
+      <div class="action-group">
+        <button type="button" class="btn-primary" id="calibrateBtn">
+          <span class="material-symbols-outlined" style="font-size:19px;" aria-hidden="true">verified</span>
+          <span>啟動核心校準</span>
+        </button>
+        <button type="button" class="btn-secondary" id="redrawBtn">重繪線條</button>
+      </div>
+    </section>
+
+    <!-- 右側斜切情報卡 -->
+    <article class="holo-card">
+      <div class="card-tag">
+        <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+        <span>02 / CANVAS &amp; CLIP-PATH</span>
+      </div>
+      <h2>雙層粒子與幾何裁切</h2>
+      <p>結合 <code>clip-path: polygon()</code> 現代斜切版面與高 DPI 自適應 Canvas 微光粒子，在手機與投影幕上皆能流暢呈現層次感。</p>
+      <div class="mini-specs">
+        <span><span class="material-symbols-outlined">hd</span>Retina 銳利渲染</span>
+        <span><span class="material-symbols-outlined">accessibility_new</span>支援減少動態</span>
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer-bar" aria-label="系所聯絡資訊">
+    <div class="footer-item">
+      <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
+      <span>花蓮市介仁街 67 號</span>
+    </div>
+    <a class="footer-item" href="tel:038565301">
+      <span class="material-symbols-outlined" aria-hidden="true">call</span>
+      <span>(03) 856-5301</span>
+    </a>
+    <a class="footer-item" href="mailto:mdm@gms.tcu.edu.tw">
+      <span class="material-symbols-outlined" aria-hidden="true">mail</span>
+      <span>mdm@gms.tcu.edu.tw</span>
+    </a>
+  </footer>
+
+  <script>
+    (() => {
+      // --- 1. Canvas 星空微光粒子（支援滑鼠微視差） ---
+      const canvas = document.getElementById('cosmos-canvas');
+      const ctx = canvas.getContext('2d');
+      const PARTICLE_COUNT = 55;
+      let width = 0, height = 0;
+      let mouseX = 0, mouseY = 0;
+      let particles = [];
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function initParticles() {
+        particles = Array.from({ length: PARTICLE_COUNT }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 2.2 + 0.8,
+          vy: Math.random() * 0.4 + 0.12,
+          vx: (Math.random() - 0.5) * 0.18,
+          depth: Math.random() * 0.03 + 0.005,
+          alpha: Math.random() * 0.5 + 0.25,
+          isGold: Math.random() < 0.45
+        }));
+      }
+
+      window.addEventListener('mousemove', (e) => {
+        mouseX = (e.clientX - width / 2);
+        mouseY = (e.clientY - height / 2);
+      });
+
+      function renderLoop() {
+        ctx.clearRect(0, 0, width, height);
+        const reduced = document.body.classList.contains('reduce-motion');
+
+        for (const p of particles) {
+          if (!reduced) {
+            p.y -= p.vy;
+            p.x += p.vx;
+            if (p.y < -10) { p.y = height + 10; p.x = Math.random() * width; }
+            if (p.x < -10) p.x = width + 10;
+            if (p.x > width + 10) p.x = -10;
+          }
+          const drawX = p.x + mouseX * p.depth;
+          const drawY = p.y + mouseY * p.depth;
+
+          ctx.beginPath();
+          ctx.arc(drawX, drawY, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.isGold
+            ? `rgba(194, 155, 56, ${p.alpha})`
+            : `rgba(255, 255, 255, ${p.alpha * 0.85})`;
+          ctx.fill();
         }
+        requestAnimationFrame(renderLoop);
+      }
 
-        function playBeep(freq = 600, duration = 0.1, type = 'sine') {
-            if (!soundEnabled || !audioCtx) return;
-            try {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + duration);
-            } catch (e) { console.error(e); }
-        }
+      resizeCanvas();
+      initParticles();
+      renderLoop();
+      window.addEventListener('resize', resizeCanvas);
 
-        function playEmergencySiren() {
-            if (!soundEnabled || !audioCtx) return;
-            for(let i = 0; i < 3; i++) {
-                setTimeout(() => {
-                    playBeep(900, 0.2, 'sawtooth');
-                    setTimeout(() => playBeep(400, 0.2, 'sawtooth'), 200);
-                }, i * 450);
-            }
-        }
+      // --- 2. 互動式 SVG 羅盤校準與線條重繪 ---
+      const holoSvg = document.getElementById('holoSvg');
+      const calibrateBtn = document.getElementById('calibrateBtn');
+      const redrawBtn = document.getElementById('redrawBtn');
+      const compassTrigger = document.getElementById('compassTrigger');
+      const statusLabel = document.getElementById('statusLabel');
 
-        /* Digital Clock */
-        function updateClock() {
-            const now = new Date();
-            const hrs = String(now.getHours()).padStart(2, '0');
-            const mins = String(now.getMinutes()).padStart(2, '0');
-            const secs = String(now.getSeconds()).padStart(2, '0');
-            const ms = String(Math.floor(now.getMilliseconds() / 10)).padStart(2, '0');
-            
-            document.getElementById('live-clock').innerText = `${hrs}:${mins}:${secs}.${ms}`;
-            
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const day = String(now.getDate()).padStart(2, '0');
-            const days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-            document.getElementById('live-date').innerText = `${year}-${month}-${day} ${days[now.getDay()]}`;
-        }
-        setInterval(updateClock, 30);
+      function triggerCalibration() {
+        holoSvg.classList.remove('is-calibrated');
+        void holoSvg.offsetWidth;
+        holoSvg.classList.add('is-calibrated');
+        statusLabel.textContent = '✓ 核心幾何校準完成 — 系統運行最佳化';
+        statusLabel.style.color = '#34d399';
+      }
 
-        /* Moving Trains SVG Animation Loop */
-        let progressRed = 0;
-        let progressBlue = 0;
-        let angleYellow = 0;
+      function triggerRedraw() {
+        holoSvg.classList.remove('is-calibrated');
+        const animatedPaths = holoSvg.querySelectorAll('.draw-circuit, .draw-star');
+        animatedPaths.forEach(el => { el.style.animation = 'none'; });
+        void holoSvg.offsetWidth;
+        animatedPaths.forEach(el => { el.style.animation = ''; });
+        statusLabel.textContent = '正在重新繪製向量幾何路徑...';
+        statusLabel.style.color = '#c29b38';
+      }
 
-        function animateTrains() {
-            // Train 1: Red Line
-            progressRed += 0.0015;
-            if (progressRed > 1) progressRed = 0;
-            const pathRed = document.getElementById('path-red');
-            if (pathRed) {
-                const len = pathRed.getTotalLength();
-                const pt = pathRed.getPointAtLength(progressRed * len);
-                const trainRed = document.getElementById('train-red-1');
-                if (trainRed) trainRed.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
-            }
+      calibrateBtn.addEventListener('click', triggerCalibration);
+      compassTrigger.addEventListener('click', triggerCalibration);
+      redrawBtn.addEventListener('click', triggerRedraw);
 
-            // Train 2: Blue Line
-            progressBlue += 0.0012;
-            if (progressBlue > 1) progressBlue = 0;
-            const pathBlue = document.getElementById('path-blue');
-            if (pathBlue) {
-                const len = pathBlue.getTotalLength();
-                const pt = pathBlue.getPointAtLength(progressBlue * len);
-                const trainBlue = document.getElementById('train-blue-1');
-                if (trainBlue) trainBlue.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
-            }
-
-            // Train 3: Yellow Circular
-            angleYellow += 0.01;
-            const cx = 400, cy = 225, r = 115;
-            const xY = cx + r * Math.cos(angleYellow);
-            const yY = cy + r * Math.sin(angleYellow);
-            const trainYellow = document.getElementById('train-yellow-1');
-            if (trainYellow) trainYellow.setAttribute('transform', `translate(${xY}, ${yY})`);
-
-            requestAnimationFrame(animateTrains);
-        }
-
-        /* Dynamic Console Logger */
-        const logsList = [
-            "AUTOMATIC BLOCK SIGNAL #14 PASSED - CLEAR",
-            "POWER SUBSTATION 02 VOLTAGE ADJUSTED TO 752V",
-            "PASSENGER DENSITY SPONGE PEAK AT CENTRAL STATION",
-            "TRACK SENSOR 08 TELEMETRY HEARTBEAT RECEIVED",
-            "AIR CONDITIONING CABIN TEMP NOMINAL (22.5°C)",
-            "TRAIN #208 SPEED DYNAMIC LIMIT REGULATED TO 75 KM/H"
-        ];
-
-        function addLogEntry(text, type = 'normal') {
-            const container = document.getElementById('terminal-log');
-            if (!container) return;
-            const now = new Date();
-            const timeStr = `[${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}]`;
-            
-            const div = document.createElement('div');
-            if (type === 'error') {
-                div.className = 'text-cyber-red font-bold glow-red';
-            } else if (type === 'warning') {
-                div.className = 'text-cyber-orange';
-            } else {
-                div.className = 'text-gray-400';
-            }
-            div.innerText = `${timeStr} ${text}`;
-            container.appendChild(div);
-            container.scrollTop = container.scrollHeight;
-
-            playBeep(1200, 0.03);
-        }
-
-        setInterval(() => {
-            if (Math.random() > 0.4) {
-                const randomMsg = logsList[Math.floor(Math.random() * logsList.length)];
-                addLogEntry(randomMsg);
-            }
-        }, 3500);
-
-        /* Interactive Telemetry Inspection */
-        function inspectTrain(id, line, speed, status, load) {
-            document.getElementById('inspect-id').innerText = id;
-            document.getElementById('inspect-line').innerText = line;
-            document.getElementById('inspect-speed').innerText = speed;
-            document.getElementById('inspect-load').innerText = load;
-            addLogEntry(`OPERATOR MANUAL INSPECTION DIRECTED TO TRAIN ${id}`);
-        }
-
-        function selectStation(name, desc) {
-            addLogEntry(`STATION FOCUS: ${name} (${desc})`, 'warning');
-        }
-
-        function dispatchTrain() {
-            const id = document.getElementById('inspect-id').innerText;
-            addLogEntry(`MANUAL OVERRIDE DISPATCH ISSUED TO TRAIN ${id}`, 'warning');
-            playBeep(900, 0.15);
-        }
-
-        /* Simulated CCTV Noise Generator on Canvas */
-        const cctvCanvas = document.getElementById('cctv-canvas');
-        const cctvCtx = cctvCanvas ? cctvCanvas.getContext('2d') : null;
-
-        function renderCCTV() {
-            if (!cctvCtx) return;
-            cctvCanvas.width = cctvCanvas.clientWidth;
-            cctvCanvas.height = cctvCanvas.clientHeight;
-            
-            const w = cctvCanvas.width;
-            const h = cctvCanvas.height;
-
-            cctvCtx.fillStyle = '#020617';
-            cctvCtx.fillRect(0, 0, w, h);
-
-            // Draw simulated CCTV geometry (station platform grid)
-            cctvCtx.strokeStyle = 'rgba(0, 243, 255, 0.15)';
-            cctvCtx.lineWidth = 1;
-            
-            // Perspective platform lines
-            cctvCtx.beginPath();
-            cctvCtx.moveTo(0, h * 0.8);
-            cctvCtx.lineTo(w, h * 0.8);
-            cctvCtx.moveTo(w * 0.2, h * 0.8);
-            cctvCtx.lineTo(w * 0.1, h);
-            cctvCtx.moveTo(w * 0.8, h * 0.8);
-            cctvCtx.lineTo(w * 0.9, h);
-            cctvCtx.stroke();
-
-            // Random Noise overlay
-            const imgData = cctvCtx.getImageData(0, 0, w, h);
-            const data = imgData.data;
-            for (let i = 0; i < data.length; i += 16) {
-                const noise = Math.random() * 25;
-                data[i] += noise;
-                data[i+1] += noise;
-                data[i+2] += noise;
-            }
-            cctvCtx.putImageData(imgData, 0, 0);
-
-            // Scanning Line
-            const scanY = (Date.now() / 20) % h;
-            cctvCtx.fillStyle = 'rgba(0, 243, 255, 0.08)';
-            cctvCtx.fillRect(0, scanY, w, 4);
-
-            requestAnimationFrame(renderCCTV);
-        }
-
-        function switchCCTV(camNum, camName) {
-            document.getElementById('cctv-cam-id').innerText = camName;
-            addLogEntry(`CCTV SWITCHED TO ${camName}`);
-        }
-
-        /* Power Chart Real-Time Oscilloscope Canvas */
-        const powerCanvas = document.getElementById('power-chart');
-        const powerCtx = powerCanvas ? powerCanvas.getContext('2d') : null;
-        let powerPoints = new Array(50).fill(750);
-
-        function renderPowerChart() {
-            if (!powerCtx) return;
-            powerCanvas.width = powerCanvas.clientWidth;
-            powerCanvas.height = powerCanvas.clientHeight;
-            
-            const w = powerCanvas.width;
-            const h = powerCanvas.height;
-
-            // Shift data
-            powerPoints.shift();
-            const fluctuation = (Math.random() - 0.5) * 12;
-            const newVal = Math.min(780, Math.max(720, 748 + fluctuation));
-            powerPoints.push(newVal);
-
-            document.getElementById('power-volts').innerText = `${newVal.toFixed(1)} V`;
-
-            powerCtx.clearRect(0, 0, w, h);
-
-            // Draw Grid
-            powerCtx.strokeStyle = 'rgba(0, 243, 255, 0.1)';
-            powerCtx.lineWidth = 1;
-            for(let y = 0; y < h; y += 15) {
-                powerCtx.beginPath();
-                powerCtx.moveTo(0, y);
-                powerCtx.lineTo(w, y);
-                powerCtx.stroke();
-            }
-
-            // Draw Waveform Line
-            powerCtx.beginPath();
-            powerCtx.strokeStyle = '#00ff66';
-            powerCtx.lineWidth = 2;
-            const step = w / (powerPoints.length - 1);
-
-            for (let i = 0; i < powerPoints.length; i++) {
-                const normY = h - ((powerPoints[i] - 700) / 100) * h;
-                if (i === 0) powerCtx.moveTo(0, normY);
-                else powerCtx.lineTo(i * step, normY);
-            }
-            powerCtx.stroke();
-        }
-
-        setInterval(renderPowerChart, 200);
-
-        /* Movie "Acting" Crisis Trigger Mode */
-        let isEmergencyActive = false;
-
-        function triggerEmergencyMode() {
-            isEmergencyActive = true;
-            document.body.classList.add('crisis-mode-active');
-            document.getElementById('crisis-modal').classList.remove('hidden');
-            document.getElementById('radar-alert-blip').classList.remove('hidden');
-            
-            // UI text shifts
-            document.getElementById('defcon-status').innerText = '1 (CRITICAL)';
-            document.getElementById('defcon-status').className = 'text-cyber-red font-bold ml-1 glow-red animate-pulse';
-            
-            document.getElementById('line-yellow-card').classList.add('bg-red-950/80', 'border-red-500');
-            document.getElementById('line-yellow-status').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-cyber-red animate-ping"></span> CRISIS FAULT`;
-            document.getElementById('line-yellow-status').className = 'text-cyber-red font-bold text-[11px] flex items-center gap-1';
-
-            addLogEntry('ALERT: CRITICAL SIGNAL LOSS IN TUNNEL SECTOR 04!', 'error');
-            addLogEntry('AUTOMATIC EMERGENCY PROTOCOL 9 ENGAGED', 'error');
-
-            playEmergencySiren();
-        }
-
-        function dismissEmergency() {
-            isEmergencyActive = false;
-            document.body.classList.remove('crisis-mode-active');
-            document.getElementById('crisis-modal').classList.add('hidden');
-            document.getElementById('radar-alert-blip').classList.add('hidden');
-
-            document.getElementById('defcon-status').innerText = '4 (NORMAL)';
-            document.getElementById('defcon-status').className = 'text-cyber-green font-bold ml-1';
-
-            document.getElementById('line-yellow-card').classList.remove('bg-red-950/80', 'border-red-500');
-            document.getElementById('line-yellow-status').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-cyber-green animate-pulse"></span> NORMAL`;
-            document.getElementById('line-yellow-status').className = 'text-cyber-green text-[11px] flex items-center gap-1';
-
-            addLogEntry('EMERGENCY CLEARED BY COMMAND OVERRIDE', 'warning');
-            playBeep(1000, 0.1);
-        }
-
-        /* Fullscreen Toggle */
-        function toggleFullscreen() {
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen().catch(err => console.log(err));
-            } else {
-                if (document.exitFullscreen) document.exitFullscreen();
-            }
-        }
-
-        function resetMapZoom() {
-            addLogEntry('TACTICAL MAP RE-CENTERED');
-        }
-
-        /* On Window Load Startup */
-        window.onload = function() {
-            animateTrains();
-            renderCCTV();
-            addLogEntry('COMMAND CENTER DASHBOARD READY FOR DISPATCH.');
-        };
-    </script>
+      // --- 3. 無障礙動態模式切換 ---
+      const motionToggleBtn = document.getElementById('motionToggleBtn');
+      const motionToggleText = document.getElementById('motionToggleText');
+      motionToggleBtn.addEventListener('click', () => {
+        const isReduced = document.body.classList.toggle('reduce-motion');
+        motionToggleText.textContent = isReduced ? '動態模式：靜態 (無障礙)' : '動態模式：開啟';
+      });
+    })();
+  </script>
 </body>
 </html>
+"""
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+print("index.html generated successfully.")
